@@ -95,11 +95,12 @@ h1 em{font-style:normal;color:var(--gold)}
   padding:34px 0 38px;position:relative}
 .proof .shead{border-color:var(--line2)}
 .stagewrap{margin-top:16px;background:#E4DDCD;border:1px solid #2C333B;position:relative;overflow:hidden}
-#stage{display:block;width:100%;height:auto;touch-action:pan-y}
+#stage{touch-action:none;display:block;width:100%;height:auto;touch-action:pan-y}
 .stagewrap:before,.stagewrap:after{content:"";position:absolute;width:16px;height:16px;border:1px solid var(--gold);opacity:.5;pointer-events:none;z-index:2}
 .stagewrap:before{top:6px;right:6px;border-left:0;border-bottom:0}
 .stagewrap:after{bottom:6px;left:6px;border-right:0;border-top:0}
 section[id],div[id]{scroll-margin-top:74px}
+.dragtip{font:500 13px/1.6 var(--body);color:#8B8371;text-align:center;padding:10px 10px 0;letter-spacing:0}
 .stagehint{position:absolute;bottom:8px;left:8px;font-size:9px;letter-spacing:.12em;color:#6B6456;
   background:rgba(255,255,255,.55);padding:3px 7px;pointer-events:none}
 .ctl{margin-top:16px;display:grid;gap:14px}
@@ -407,6 +408,7 @@ let artImg = null, artAspect = 1, artScale = 100, artPos = {x: 0, y: 0};
 let artFile = null, artFileName = '';
 let sizeSel = null, qty = 1, notes = '';
 let drag = null, lastFile = null, prewarmT = 0, logoImg = null;
+let focusOn = false, pts = new Map(), pinch = null;
 
 function geo(){
   const z = cur.area, both = !!artImg && mode === 'both';
@@ -514,6 +516,23 @@ function renderProduct(c, w, h, withGrain){
 
 function draw(){
   renderProduct(ctx, W, H, true);
+  if (artImg && mode !== 'text' && focusOn){
+    const g = geo(), z = cur.area;
+    const zx = (z.x - z.w / 2) / 100 * W, zy = (z.y - z.h / 2) / 100 * H;
+    const zw = z.w / 100 * W, zh = z.h / 100 * H;
+    const aw = g.artW / 100 * zw, ah = g.artH / 100 * zh;
+    const ax = zx + zw / 2 + (g.artLeft / 100) * zw - aw / 2;
+    const ay = zy + zh / 2 + (g.artTop / 100) * zh - ah / 2;
+    ctx.save();
+    ctx.setLineDash([7, 6]); ctx.lineWidth = Math.max(1.5, W * 0.0035);
+    ctx.strokeStyle = 'rgba(212,175,55,.95)';
+    ctx.strokeRect(ax, ay, aw, ah);
+    ctx.setLineDash([]);
+    const hs = Math.max(4, W * 0.012);
+    ctx.fillStyle = 'rgba(212,175,55,.95)';
+    [[ax, ay], [ax + aw, ay], [ax, ay + ah], [ax + aw, ay + ah]].forEach(q => { ctx.beginPath(); ctx.arc(q[0], q[1], hs, 0, 7); ctx.fill(); });
+    ctx.restore();
+  }
   $('#capProd').textContent = 'معاينة على ' + cur.name;
   lastFile = null;
   clearTimeout(prewarmT);
@@ -785,7 +804,7 @@ $('#modes').addEventListener('click', e => {
 $('#clearart').addEventListener('click', () => {
   artImg = null; artFile = null; artFileName = ''; mode = 'text'; artScale = 100; artPos = {x: 0, y: 0};
   $('#uplabel').textContent = 'ارفع رسمتك';
-  $('#clearart').hidden = true; $('#modes').hidden = true; $('#artsize').hidden = true;
+  $('#clearart').hidden = true; $('#modes').hidden = true; $('#artsize').hidden = true; const _dt2 = $('#dragtip'); if (_dt2) _dt2.hidden = true;
   $('#artfile').value = ''; $('#asz').value = '100'; $('#aszv').textContent = '١٠٠';
   syncModes(); draw();
 });
@@ -820,7 +839,7 @@ $('#artfile').addEventListener('change', e => {
       artScale = 100; artPos = {x: 0, y: 0}; mode = 'art';
       $('#asz').value = '100'; $('#aszv').textContent = '١٠٠';
       $('#uplabel').textContent = 'بدّل الرسمة';
-      $('#clearart').hidden = false; $('#modes').hidden = false; $('#artsize').hidden = false;
+      $('#clearart').hidden = false; $('#modes').hidden = false; $('#artsize').hidden = false; const _dt = $('#dragtip'); if (_dt) _dt.hidden = false;
       syncModes(); draw(); URL.revokeObjectURL(url);
     };
     ai.src = src;
@@ -831,20 +850,56 @@ $('#artfile').addEventListener('change', e => {
 
 cvs.addEventListener('pointerdown', e => {
   if (!artImg || mode === 'text') return;
-  drag = {x: e.clientX, y: e.clientY, ox: artPos.x, oy: artPos.y};
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  focusOn = true;
   try { cvs.setPointerCapture(e.pointerId); } catch (_){}
-});
-cvs.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const r = cvs.getBoundingClientRect();
-  const g = geo(), cl = Math.max(4, 50 - g.artW / 2);
-  const nx = drag.ox + ((e.clientX - drag.x) / r.width) * 100;
-  const ny = drag.oy + ((e.clientY - drag.y) / r.height) * 100;
-  artPos = {x: Math.max(-cl, Math.min(cl, nx)), y: Math.max(-cl, Math.min(cl, ny))};
+  if (pts.size === 1){ drag = {x: e.clientX, y: e.clientY, ox: artPos.x, oy: artPos.y}; pinch = null; }
+  else if (pts.size === 2){
+    const v = [...pts.values()], a = v[0], b = v[1];
+    pinch = {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: artScale, ox: artPos.x, oy: artPos.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2};
+    drag = null;
+  }
   draw();
 });
-cvs.addEventListener('pointerup', () => { drag = null; });
-cvs.addEventListener('pointercancel', () => { drag = null; });
+function clampPos(nx, ny){
+  const g = geo();
+  const clx = Math.max(0, 50 - g.artW / 2), cly = Math.max(0, 50 - g.artH / 2);
+  return {x: Math.max(-clx, Math.min(clx, nx)), y: Math.max(-cly, Math.min(cly, ny))};
+}
+cvs.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  const r = cvs.getBoundingClientRect();
+  if (pts.size >= 2 && pinch){
+    const v = [...pts.values()], a = v[0], b = v[1];
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    artScale = Math.max(30, Math.min(220, pinch.s * d / pinch.d));
+    $('#asz').value = String(Math.round(artScale)); $('#aszv').textContent = ar(Math.round(artScale));
+    const nx = pinch.ox + ((a.x + b.x) / 2 - pinch.mx) / r.width * 100;
+    const ny = pinch.oy + ((a.y + b.y) / 2 - pinch.my) / r.height * 100;
+    artPos = clampPos(nx, ny);
+    draw(); return;
+  }
+  if (!drag) return;
+  const nx = drag.ox + ((e.clientX - drag.x) / r.width) * 100;
+  const ny = drag.oy + ((e.clientY - drag.y) / r.height) * 100;
+  artPos = clampPos(nx, ny);
+  draw();
+});
+function ptrUp(e){
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 0){ drag = null; setTimeout(() => { focusOn = false; draw(); }, 1400); }
+}
+cvs.addEventListener('pointerup', ptrUp);
+cvs.addEventListener('pointercancel', ptrUp);
+
+(function(){
+  const st = cvs.parentElement, tip = document.createElement('div');
+  tip.id = 'dragtip'; tip.className = 'dragtip'; tip.hidden = true;
+  tip.textContent = 'امسك اللوجو وحرّكه — وبإصبعين تكبّره';
+  st.parentElement.insertBefore(tip, st.nextSibling);
+})();
 
 $('#shareBtn').addEventListener('click', shareProof);
 
