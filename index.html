@@ -981,7 +981,7 @@ async function shareProof(){
 
 /* ---------- controls ---------- */
 
-function selectMock(m, scroll){
+function selectMock(m, scroll, cardEl){
   if (!m) return;
   cur = m; ink = null; artPos = {x: 0, y: 0}; sizeSel = null;
   zone = (m.zones && m.zones[0] ? m.zones[0].k : 'main');
@@ -991,7 +991,7 @@ function selectMock(m, scroll){
   $('#pcolor').value = nm.indexOf('أبيض') >= 0 ? 'أبيض' : (nm.indexOf('أسود') >= 0 ? 'أسود' : '');
   draw();
   document.querySelectorAll('.card.sel').forEach(c => c.classList.remove('sel'));
-  document.querySelectorAll('.card[data-mock="' + m.id + '"]').forEach(c => c.classList.add('sel'));
+  if (cardEl) cardEl.classList.add('sel');
   if (scroll){
     const t = document.getElementById('proof');
     if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1003,12 +1003,12 @@ document.addEventListener('click', function(e){
   while (el && el !== document && !(el.getAttribute && el.getAttribute('data-mock'))) el = el.parentNode;
   if (!el || el === document || !el.getAttribute) return;
   e.preventDefault();
-  selectMock(mockById(el.getAttribute('data-mock')), true);
+  selectMock(mockById(el.getAttribute('data-mock')), true, el);
 });
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Enter' && e.key !== ' ') return;
   var el = e.target;
-  if (el && el.getAttribute && el.getAttribute('data-mock')){ e.preventDefault(); selectMock(mockById(el.getAttribute('data-mock')), true); }
+  if (el && el.getAttribute && el.getAttribute('data-mock')){ e.preventDefault(); selectMock(mockById(el.getAttribute('data-mock')), true, el); }
 });
 
 function renderProducts(){
