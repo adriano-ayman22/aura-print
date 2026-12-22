@@ -1275,8 +1275,26 @@ renderZones();
       const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
       const cx = c.getContext('2d'); cx.drawImage(bmp, 0, 0);
       const d = cx.getImageData(0, 0, c.width, c.height);
-      for (let i = 0; i < d.data.length; i += 4){
-        if (d.data[i] > 236 && d.data[i + 1] > 236 && d.data[i + 2] > 236) d.data[i + 3] = 0;
+      const W2 = c.width, H2 = c.height, px = d.data;
+      const near = (i) => {
+        const r0 = px[i], g0 = px[i + 1], b0 = px[i + 2];
+        const mx = Math.max(r0, g0, b0), mn = Math.min(r0, g0, b0);
+        return mx > 196 && (mx - mn) < 26;
+      };
+      const seen = new Uint8Array(W2 * H2), stack = [];
+      for (let x = 0; x < W2; x++){ stack.push(x); stack.push((H2 - 1) * W2 + x); }
+      for (let y = 0; y < H2; y++){ stack.push(y * W2); stack.push(y * W2 + W2 - 1); }
+      while (stack.length){
+        const idx = stack.pop();
+        if (idx < 0 || idx >= W2 * H2 || seen[idx]) continue;
+        if (!near(idx * 4)) continue;
+        seen[idx] = 1;
+        px[idx * 4 + 3] = 0;
+        const xx = idx % W2, yy = (idx - xx) / W2;
+        if (xx > 0) stack.push(idx - 1);
+        if (xx < W2 - 1) stack.push(idx + 1);
+        if (yy > 0) stack.push(idx - W2);
+        if (yy < H2 - 1) stack.push(idx + W2);
       }
       cx.putImageData(d, 0, 0);
       const max = 1400, k = Math.min(1, max / Math.max(c.width, c.height));
