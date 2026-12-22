@@ -623,6 +623,14 @@ async function sheetFile(){
   return new File([blob], 'aura-print-order.png', {type: 'image/png'});
 }
 
+function downloadFile(file){
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'aura-print-order.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+}
+
 async function shareProof(){
   const btn = $('#shareBtn'), note = $('#shareNote'), need = $('#needSize');
   if (cur.sizes && !sizeSel){
@@ -632,25 +640,29 @@ async function shareProof(){
   }
   need.classList.remove('on');
   const label = btn.textContent;
+  const canFiles = !!(navigator.canShare && navigator.share);
+  if (!canFiles && lastFile){
+    downloadFile(lastFile);
+    window.open(WA, '_blank');
+    note.hidden = false;
+    return;
+  }
   btn.disabled = true; btn.textContent = 'بنجهّز صورة الطلب…';
   note.hidden = true;
   try {
     const file = lastFile || await sheetFile();
-    if (navigator.canShare && navigator.canShare({files: [file]}) && navigator.share){
-      try { await navigator.share({files: [file], text: 'معاينة أورا برنت — التفاصيل في الصورة'}); }
-      catch (e){ if (e && e.name === 'AbortError'){ /* cancelled */ } }
-      btn.disabled = false; btn.textContent = label; return;
+    if (canFiles && navigator.canShare({files: [file]})){
+      let done = false;
+      try { await navigator.share({files: [file], text: 'معاينة أورا برنت — التفاصيل في الصورة'}); done = true; }
+      catch (e){ if (e && e.name === 'AbortError') done = true; }
+      if (done){ btn.disabled = false; btn.textContent = label; return; }
     }
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'aura-print-order.png';
-    document.body.appendChild(a); a.click(); a.remove();
+    downloadFile(file);
+    window.open(WA, '_blank');
     note.hidden = false;
-    setTimeout(() => URL.revokeObjectURL(url), 20000);
-    setTimeout(() => window.open(WA, '_blank'), 700);
   } catch (err){
+    note.innerHTML = 'مش قادرين نجهّز الصورة دلوقتي. جرّب تاني أو ابعتلنا على ' + PHONE;
     note.hidden = false;
-    note.textContent = 'مش قادرين نجهّز الصورة دلوقتي. جرّب تاني أو ابعتلنا على ' + PHONE;
   }
   btn.disabled = false; btn.textContent = label;
 }
@@ -714,6 +726,8 @@ function syncQty(){ $('#qv').textContent = ar(qty); }
   } catch (e){}
   renderProducts(); renderSwatches(); renderSizes(); syncModes(); syncQty();
   $('#pcolor').value = 'أبيض';
+  $('#shareNote').innerHTML = 'الصورة اتحفظت في جهازك — ابعتها في واتساب مع الرسالة. لو واتساب مفتحش، ' +
+    '<a href="' + WA + '" target="_blank" rel="noopener" style="color:#E8CE8A;text-decoration:underline">اضغط هنا</a>.';
   draw();
 })();
 
