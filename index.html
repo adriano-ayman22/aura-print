@@ -1276,11 +1276,8 @@ renderZones();
       const cx = c.getContext('2d'); cx.drawImage(bmp, 0, 0);
       const d = cx.getImageData(0, 0, c.width, c.height);
       const W2 = c.width, H2 = c.height, px = d.data;
-      const near = (i) => {
-        const r0 = px[i], g0 = px[i + 1], b0 = px[i + 2];
-        const mx = Math.max(r0, g0, b0), mn = Math.min(r0, g0, b0);
-        return mx > 196 && (mx - mn) < 26;
-      };
+      const ref0 = px[0], ref1 = px[1], ref2 = px[2];
+      const near = (i) => (Math.abs(px[i] - ref0) + Math.abs(px[i + 1] - ref1) + Math.abs(px[i + 2] - ref2)) < 84;
       const seen = new Uint8Array(W2 * H2), stack = [];
       for (let x = 0; x < W2; x++){ stack.push(x); stack.push((H2 - 1) * W2 + x); }
       for (let y = 0; y < H2; y++){ stack.push(y * W2); stack.push(y * W2 + W2 - 1); }
