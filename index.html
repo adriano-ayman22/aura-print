@@ -404,6 +404,7 @@ const INK_NAME = {'#14181D':'أسود','#FFFFFF':'أبيض','#C8102E':'أحمر'
 const cache = {};
 let cur = MOCKS[0], ink = null, fam = "'Lalezar'", size = 100, mode = 'text';
 let artImg = null, artAspect = 1, artScale = 100, artPos = {x: 0, y: 0};
+let artFile = null, artFileName = '';
 let sizeSel = null, qty = 1, notes = '';
 let drag = null, lastFile = null, prewarmT = 0, logoImg = null;
 
@@ -623,6 +624,31 @@ async function sheetFile(){
   return new File([blob], 'aura-print-order.png', {type: 'image/png'});
 }
 
+async function textFile(){
+  const val = ($('#txt').value || '').trim();
+  if (!val) return null;
+  const Wt = 1080;
+  const fs = Math.round(Wt * 0.15 * (size / 100));
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = '400 ' + fs + 'px ' + fam;
+  const words = val.split(/\s+/), maxW = Wt * 0.9, lines = []; let line = '';
+  for (const w of words){
+    const t = line ? line + ' ' + w : w;
+    if (probe.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  const lh = Math.round(fs * 1.18);
+  const Ht = Math.ceil(lines.length * lh + fs * 0.5);
+  const c = document.createElement('canvas'); c.width = Wt; c.height = Ht;
+  const x = c.getContext('2d');
+  x.font = '400 ' + fs + 'px ' + fam;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = ink || cur.ink;
+  lines.forEach((t, i) => x.fillText(t, Wt / 2, fs * 0.25 + lh / 2 + i * lh));
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return new File([blob], 'aura-text.png', {type: 'image/png'});
+}
+
 function downloadFile(file){
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
@@ -643,6 +669,9 @@ async function shareProof(){
   const canFiles = !!(navigator.canShare && navigator.share);
   if (!canFiles && lastFile){
     downloadFile(lastFile);
+    if (artFile) downloadFile(artFile);
+    const tf0 = await textFile();
+    if (tf0) downloadFile(tf0);
     window.open(WA, '_blank');
     note.hidden = false;
     return;
@@ -650,14 +679,20 @@ async function shareProof(){
   btn.disabled = true; btn.textContent = 'بنجهّز صورة الطلب…';
   note.hidden = true;
   try {
-    const file = lastFile || await sheetFile();
-    if (canFiles && navigator.canShare({files: [file]})){
+    const sheet = lastFile || await sheetFile();
+    const files = [sheet];
+    if (artFile) files.push(artFile);
+    const tf = await textFile();
+    if (tf) files.push(tf);
+    let payload = files;
+    if (canFiles && !navigator.canShare({files: files})) payload = [sheet];
+    if (canFiles && navigator.canShare({files: payload})){
       let done = false;
-      try { await navigator.share({files: [file], text: 'معاينة أورا برنت — التفاصيل في الصورة'}); done = true; }
+      try { await navigator.share({files: payload, text: 'معاينة أورا برنت — التفاصيل في الصورة'}); done = true; }
       catch (e){ if (e && e.name === 'AbortError') done = true; }
       if (done){ btn.disabled = false; btn.textContent = label; return; }
     }
-    downloadFile(file);
+    files.forEach((f, i) => setTimeout(() => downloadFile(f), i * 400));
     window.open(WA, '_blank');
     note.hidden = false;
   } catch (err){
@@ -748,7 +783,7 @@ $('#modes').addEventListener('click', e => {
   mode = b.dataset.m; syncModes(); draw();
 });
 $('#clearart').addEventListener('click', () => {
-  artImg = null; mode = 'text'; artScale = 100; artPos = {x: 0, y: 0};
+  artImg = null; artFile = null; artFileName = ''; mode = 'text'; artScale = 100; artPos = {x: 0, y: 0};
   $('#uplabel').textContent = 'ارفع رسمتك';
   $('#clearart').hidden = true; $('#modes').hidden = true; $('#artsize').hidden = true;
   $('#artfile').value = ''; $('#asz').value = '100'; $('#aszv').textContent = '١٠٠';
@@ -756,6 +791,7 @@ $('#clearart').addEventListener('click', () => {
 });
 $('#artfile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
+  artFile = f; artFileName = f.name || 'aura-art.png';
   const url = URL.createObjectURL(f); const im = new Image();
   im.onload = () => {
     const max = 1400, k = Math.min(1, max / Math.max(im.width, im.height));
