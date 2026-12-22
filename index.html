@@ -644,9 +644,12 @@ function drawBackView(c, w, h){
   c.fillStyle = bodyGrad; c.fill();
   c.strokeStyle = 'rgba(120,112,96,.35)'; c.lineWidth = Math.max(1, w * 0.0022); c.stroke();
   c.beginPath();
-  c.ellipse(w * 0.5, h * 0.208, w * 0.088, h * 0.026, 0, 0, Math.PI * 2);
-  c.fillStyle = '#E9E3D6'; c.fill();
-  c.strokeStyle = 'rgba(120,112,96,.45)'; c.stroke();
+  c.ellipse(w * 0.5, h * 0.222, w * 0.072, h * 0.019, 0, 0, Math.PI * 2);
+  c.fillStyle = '#E9E2D3'; c.fill();
+  c.strokeStyle = 'rgba(120,112,96,.5)'; c.lineWidth = Math.max(1, w * 0.003); c.stroke();
+  c.beginPath();
+  c.ellipse(w * 0.5, h * 0.222, w * 0.082, h * 0.024, 0, 0, Math.PI * 2);
+  c.strokeStyle = 'rgba(120,112,96,.28)'; c.lineWidth = Math.max(1, w * 0.0018); c.stroke();
   c.strokeStyle = 'rgba(120,112,96,.18)';
   c.beginPath(); c.moveTo(...P(0.335, 0.215)); c.quadraticCurveTo(...P(0.36, 0.30), ...P(0.352, 0.40)); c.stroke();
   c.beginPath(); c.moveTo(...P(0.665, 0.215)); c.quadraticCurveTo(...P(0.64, 0.30), ...P(0.648, 0.40)); c.stroke();
