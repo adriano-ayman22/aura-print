@@ -566,51 +566,6 @@ artBox.addEventListener('pointercancel',()=>{drag.on=false;});
   b.style.fontFamily=f[0]; b.setAttribute('aria-pressed', i===0);
   document.getElementById('fonts').appendChild(b);
 });
-renderProducts(); renderSwatches(); draw();};
-    box.appendChild(b);
-  });
-}
-function renderSwatches(){
-  const cols=['#14181D','#FFFFFF','#C8102E','#C9A227','#1E4FA3','#0E8C86'];
-  const box=document.getElementById('sw'); box.innerHTML='';
-  cols.forEach(c=>{
-    const b=document.createElement('button'); b.type='button'; b.style.background=c;
-    b.setAttribute('aria-pressed', c===(ink||cur.ink));
-    b.onclick=()=>{ink=c; renderSwatches(); draw();};
-    box.appendChild(b);
-  });
-}
-function draw(){
-  const m=cur;
-  img.src=m.src;
-  area.style.mixBlendMode=m.blend;
-  pt.textContent=document.getElementById('txt').value||' ';
-  pt.style.fontFamily=font;
-  pt.style.color=ink||m.ink;
-  pt.style.width=(m.area.w*size/100)+'%';
-  pt.style.left=m.area.x+'%';
-  pt.style.top=m.area.y+'%';
-  const persp=m.persp?'perspective(520px) ':'';
-  const ry=m.persp?'rotateY(-'+m.persp+'deg) ':'';
-  pt.style.transform='translate(-50%,-50%) '+persp+ry+'rotate('+m.rot+'deg) skewY('+m.skew+'deg)';
-  pt.style.fontSize=(m.area.w*size/100*0.42)+'cqw';
-  pt.style.webkitMaskImage=m.persp?'linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)':'none';
-  pt.style.maskImage=pt.style.webkitMaskImage;
-  cap.textContent='معاينة على '+m.name;
-}
-document.getElementById('txt').addEventListener('input',draw);
-document.getElementById('sz').addEventListener('input',e=>{size=+e.target.value;draw();});
-window.addEventListener('resize',draw);
-document.getElementById('fonts').addEventListener('click',e=>{
-  if(e.target.tagName!=='BUTTON')return;
-  [...e.currentTarget.children].forEach(b=>b.setAttribute('aria-pressed', b===e.target));
-  font=e.target.dataset.f; draw();
-});
-[['Lalezar','عريض'],["'NS'",'نظيف'],['Inter','لاتيني']].forEach((f,i)=>{
-  const b=document.createElement('button'); b.type='button'; b.dataset.f=f[0]; b.textContent=f[1];
-  b.style.fontFamily=f[0]; b.setAttribute('aria-pressed', i===0);
-  document.getElementById('fonts').appendChild(b);
-});
 renderProducts(); renderSwatches(); draw();
 </script>
 </body>
