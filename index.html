@@ -620,7 +620,7 @@ let grainPattern = null;
 
 function renderProduct(c, w, h, withGrain){
   const k = w / W;
-  const m = cur, g = geo(), z = m.area;
+  const m = cur, g = geo(), z = zarea();
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
