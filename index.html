@@ -269,6 +269,14 @@ footer{padding:26px 0 34px;border-top:1px solid var(--line);margin-top:0}
 .faq details[open] summary:after{content:"–"}
 .faq p{margin:10px 0 0;font-size:13px;color:#9A927F;line-height:1.85}
 
+
+.aiblock{margin-top:14px;border-top:1px solid #232830;padding-top:14px}
+.aiblock textarea{width:100%;background:#12161B;border:1px solid #2C333B;color:#F1ECE0;font-family:'NS',sans-serif;font-size:13px;padding:10px;line-height:1.7;resize:vertical}
+.aibtn{width:100%;margin-top:10px;background:#D4AF37;color:#0A0B0D;border:0;padding:12px;font-family:'NS',sans-serif;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.aibtn:disabled{opacity:.6;cursor:default}
+.ainote{font-size:12px;color:#9A927F;margin-top:10px;line-height:1.7}
+.ainote.err{color:#E39B8A}
+.airow{display:flex;gap:8px;margin-top:10px}
 .stagewrap{perspective:1000px}
 #stage{transition:transform .18s ease-out;will-change:transform;transform-style:preserve-3d;box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
 .btn{box-shadow:0 2px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18)}
@@ -1091,8 +1099,8 @@ $('#clearart').addEventListener('click', () => {
   $('#artfile').value = ''; $('#asz').value = '100'; $('#aszv').textContent = '١٠٠';
   syncModes(); draw();
 });
-$('#artfile').addEventListener('change', e => {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
+function loadArt(f){
+  if (!f) return;
   artFile = f; artFileName = f.name || 'aura-art.png';
   const url = URL.createObjectURL(f); const im = new Image();
   im.onload = () => {
@@ -1128,8 +1136,9 @@ $('#artfile').addEventListener('change', e => {
     ai.src = src;
   };
   im.onerror = () => URL.revokeObjectURL(url);
-  im.src = url; e.target.value = '';
-});
+  im.src = url;
+}
+$('#artfile').addEventListener('change', e => { loadArt(e.target.files && e.target.files[0]); e.target.value = ''; });
 
 cvs.addEventListener('pointerdown', e => {
   if (!artImg || mode === 'text') return;
@@ -1222,6 +1231,79 @@ renderZones();
   tip.id = 'dragtip'; tip.className = 'dragtip'; tip.hidden = true;
   tip.textContent = 'امسك اللوجو وحرّكه — وبإصبعين تكبّره';
   st.parentElement.insertBefore(tip, st.nextSibling);
+})();
+
+
+/* ---------- AI logo ---------- */
+(function(){
+  const host = document.getElementById('artfile');
+  if (!host) return;
+  const cell = host.closest('div');
+  const wrap = document.createElement('div');
+  wrap.className = 'aiblock'; wrap.id = 'aiblock';
+  wrap.innerHTML =
+    '<span class="lbl">أو اكتب وصف اللوجو اللي عايزه</span>' +
+    '<textarea id="aidesc" rows="2" placeholder="مثال: لوجو ذهبي بسيط لكوفي شوب، وردة وخط عربي"></textarea>' +
+    '<button type="button" class="aibtn" id="aigen">اعمل اللوجو بالذكاء الاصطناعي</button>' +
+    '<p class="ainote" id="aistat" hidden></p>' +
+    '<div class="airow" id="aiactions" hidden>' +
+    '<button type="button" class="chip" id="airetry">جرّب وصف تاني</button>' +
+    '<button type="button" class="chip" id="aiup">ارفع صورة بدل كده</button></div>';
+  cell.parentElement.insertBefore(wrap, cell.nextSibling);
+
+  function say(t, err){ const el = document.getElementById('aistat'); el.hidden = false; el.textContent = t; el.className = 'ainote' + (err ? ' err' : ''); }
+
+  async function gen(){
+    const desc = (document.getElementById('aidesc').value || '').trim();
+    const btn = document.getElementById('aigen');
+    document.getElementById('aiactions').hidden = true;
+    if (!desc){ say('اكتب وصف اللوجو الأول.', true); return; }
+    btn.disabled = true; btn.textContent = 'بنجهّز اللوجو…';
+    say('بنجهّز اللوجو… ممكن ياخد من ١٠ لـ ٢٥ ثانية.');
+    try {
+      let en = '';
+      try {
+        const tu = 'https://text.pollinations.ai/' + encodeURIComponent('Rewrite as one short English image prompt, max 18 words, describing a flat vector logo only, no words or letters in it: ' + desc);
+        const tr = await fetch(tu, {cache: 'no-store'});
+        if (tr.ok) en = (await tr.text()).trim().split('\n')[0].slice(0, 220);
+      } catch (_){}
+      const prompt = (en || desc) + ', flat vector logo, minimal, centered, solid white background, no mockup, no letters, no text';
+      const ir = await fetch('https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt), {cache: 'no-store'});
+      if (!ir.ok) throw new Error('img ' + ir.status);
+      const blob = await ir.blob();
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const cx = c.getContext('2d'); cx.drawImage(bmp, 0, 0);
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      for (let i = 0; i < d.data.length; i += 4){
+        if (d.data[i] > 236 && d.data[i + 1] > 236 && d.data[i + 2] > 236) d.data[i + 3] = 0;
+      }
+      cx.putImageData(d, 0, 0);
+      const max = 1400, k = Math.min(1, max / Math.max(c.width, c.height));
+      let out = c;
+      if (k < 1){
+        const c2 = document.createElement('canvas');
+        c2.width = Math.round(c.width * k); c2.height = Math.round(c.height * k);
+        c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+        out = c2;
+      }
+      const png = await new Promise(res => out.toBlob(res, 'image/png'));
+      loadArt(new File([png], 'aura-ai-logo.png', {type: 'image/png'}));
+      say('اللوجو جاهز — حرّكه وكبّره زي أي صورة، وهيتبعت مع صورة الطلب.');
+    } catch (e){
+      say('الخدمة مش راضية تولّد دلوقتي. جرّب وصف تاني، أو ارفع صورة من جهازك.', true);
+      document.getElementById('aiactions').hidden = false;
+    }
+    btn.disabled = false; btn.textContent = 'اعمل اللوجو بالذكاء الاصطناعي';
+  }
+
+  document.getElementById('aigen').addEventListener('click', gen);
+  document.getElementById('airetry').addEventListener('click', function(){ document.getElementById('aiactions').hidden = true; document.getElementById('aidesc').focus(); });
+  document.getElementById('aiup').addEventListener('click', function(){
+    const inp = document.getElementById('artfile');
+    inp.style.display = 'block'; inp.style.opacity = '0.01'; inp.style.position = 'fixed'; inp.style.top = '0';
+    inp.click();
+  });
 })();
 
 $('#shareBtn').addEventListener('click', shareProof);
