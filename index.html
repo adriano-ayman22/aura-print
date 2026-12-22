@@ -873,7 +873,8 @@ cvs.addEventListener('pointermove', e => {
   if (pts.size >= 2 && pinch){
     const v = [...pts.values()], a = v[0], b = v[1];
     const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-    artScale = Math.max(30, Math.min(220, pinch.s * d / pinch.d));
+    const smax = +($('#asz').max || 220) || 220;
+    artScale = Math.max(30, Math.min(smax, pinch.s * d / pinch.d));
     $('#asz').value = String(Math.round(artScale)); $('#aszv').textContent = ar(Math.round(artScale));
     const nx = pinch.ox + ((a.x + b.x) / 2 - pinch.mx) / r.width * 100;
     const ny = pinch.oy + ((a.y + b.y) / 2 - pinch.my) / r.height * 100;
