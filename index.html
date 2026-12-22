@@ -517,20 +517,23 @@ function renderProduct(c, w, h, withGrain){
 function draw(){
   renderProduct(ctx, W, H, true);
   if (artImg && mode !== 'text' && focusOn){
-    const g = geo(), z = cur.area;
+    const g = geo(), z = cur.area, m = cur;
     const zx = (z.x - z.w / 2) / 100 * W, zy = (z.y - z.h / 2) / 100 * H;
     const zw = z.w / 100 * W, zh = z.h / 100 * H;
     const aw = g.artW / 100 * zw, ah = g.artH / 100 * zh;
-    const ax = zx + zw / 2 + (g.artLeft / 100) * zw - aw / 2;
-    const ay = zy + zh / 2 + (g.artTop / 100) * zh - ah / 2;
+    const ax = (g.artLeft / 100) * zw - aw / 2, ay = (g.artTop / 100) * zh - ah / 2;
     ctx.save();
+    ctx.translate(zx + zw / 2, zy + zh / 2);
+    if (m.rot) ctx.rotate(m.rot * Math.PI / 180);
+    if (m.skew) ctx.transform(1, Math.tan(m.skew * Math.PI / 180), 0, 1, 0, 0);
+    if (m.curve) ctx.transform(Math.cos(m.curve * Math.PI / 180), 0, 0, 1, 0, 0);
     ctx.setLineDash([7, 6]); ctx.lineWidth = Math.max(1.5, W * 0.0035);
     ctx.strokeStyle = 'rgba(212,175,55,.95)';
-    ctx.strokeRect(ax, ay, aw, ah);
+    ctx.strokeRect(ax - zw / 2, ay - zh / 2, aw, ah);
     ctx.setLineDash([]);
-    const hs = Math.max(4, W * 0.012);
+    const hs = Math.max(4, W * 0.011);
     ctx.fillStyle = 'rgba(212,175,55,.95)';
-    [[ax, ay], [ax + aw, ay], [ax, ay + ah], [ax + aw, ay + ah]].forEach(q => { ctx.beginPath(); ctx.arc(q[0], q[1], hs, 0, 7); ctx.fill(); });
+    [[ax, ay], [ax + aw, ay], [ax, ay + ah], [ax + aw, ay + ah]].forEach(q => { ctx.beginPath(); ctx.arc(q[0] - zw / 2, q[1] - zh / 2, hs, 0, 7); ctx.fill(); });
     ctx.restore();
   }
   $('#capProd').textContent = 'معاينة على ' + cur.name;
